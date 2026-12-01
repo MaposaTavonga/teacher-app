@@ -14,4 +14,9 @@ export const colors = {
   info: '#1D4ED8',
   infoTint: '#EAF0FB',
   danger: '#B42318',
+  accent: '#C2620E', // weak / below target (orange bars)
+  accentTint: '#FBEBDD',
+  purple: '#6D4AC4', // problem solving
+  purpleTint: '#EFEAFB',
+  hero: '#0E5A4B', // dark green hero cards
 };

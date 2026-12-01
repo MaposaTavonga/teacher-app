@@ -1,6 +1,7 @@
 import type { Session } from '@supabase/supabase-js';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { loadFamilyHome, type FamilyHome } from './family';
 import { supabase } from './supabase';
 
 export type Role = 'teacher' | 'hod' | 'admin';
@@ -22,6 +23,9 @@ type AuthState = {
   activeRole: Role | null;
   setActiveRole: (role: Role) => void;
   refreshMemberships: () => Promise<void>;
+  /** Learner or parent side: classes, parent code, children. Null = neither. */
+  family: FamilyHome | null;
+  refreshFamily: () => Promise<void>;
   signOut: () => Promise<void>;
 };
 
@@ -35,6 +39,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const [memberships, setMemberships] = useState<Membership[]>([]);
   const [chosenRole, setChosenRole] = useState<Role | null>(null);
   const [loading, setLoading] = useState(true);
+  const [family, setFamily] = useState<FamilyHome | null>(null);
+
+  const loadFamily = useCallback(async (userId: string | undefined) => {
+    if (!userId) {
+      setFamily(null);
+      return;
+    }
+    try {
+      setFamily(await loadFamilyHome());
+    } catch (e: any) {
+      console.warn('Could not load family home', e.message);
+      setFamily(null);
+    }
+  }, []);
 
   const loadMemberships = useCallback(async (userId: string | undefined) => {
     if (!userId) {
@@ -65,20 +83,23 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     supabase.auth.getSession().then(async ({ data }) => {
       if (!active) return;
       setSession(data.session);
-      await loadMemberships(data.session?.user.id);
+      await Promise.all([loadMemberships(data.session?.user.id), loadFamily(data.session?.user.id)]);
       if (active) setLoading(false);
     });
     const { data: sub } = supabase.auth.onAuthStateChange((_event, newSession) => {
       setSession(newSession);
       setChosenRole(null);
       // Defer the query so it doesn't run inside the auth callback.
-      setTimeout(() => loadMemberships(newSession?.user.id), 0);
+      setTimeout(() => {
+        loadMemberships(newSession?.user.id);
+        loadFamily(newSession?.user.id);
+      }, 0);
     });
     return () => {
       active = false;
       sub.subscription.unsubscribe();
     };
-  }, [loadMemberships]);
+  }, [loadMemberships, loadFamily]);
 
   const approvedRoles = useMemo(() => {
     const roles = new Set(memberships.filter((m) => m.status === 'approved').map((m) => m.role));
@@ -95,6 +116,8 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     activeRole,
     setActiveRole: setChosenRole,
     refreshMemberships: () => loadMemberships(session?.user.id),
+    family,
+    refreshFamily: () => loadFamily(session?.user.id),
     signOut: async () => {
       await supabase.auth.signOut();
     },

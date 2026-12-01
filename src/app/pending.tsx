@@ -3,11 +3,14 @@ import { View } from 'react-native';
 
 import { Button, ErrorText, Field, Muted, Screen, Title } from '@/components/ui';
 import { useAuth } from '@/lib/auth';
-import { supabase } from '@/lib/supabase';
+import { redeemCode } from '@/lib/family';
 
-/** Shown to signed-in users who don't have an approved school role yet. */
+/**
+ * Shown to signed-in users with no role yet. One code box for everyone:
+ * a school invite code (teachers), a class code (learners) or a parent code.
+ */
 export default function Pending() {
-  const { memberships, refreshMemberships, signOut } = useAuth();
+  const { memberships, refreshMemberships, refreshFamily, signOut } = useAuth();
   const [code, setCode] = useState('');
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
@@ -15,20 +18,22 @@ export default function Pending() {
   const waiting = memberships.some((m) => m.status === 'pending');
   const suspended = memberships.length > 0 && memberships.every((m) => m.status === 'suspended');
 
-  async function joinSchool() {
+  async function join() {
     if (!code.trim()) {
-      setError('Enter the invite code from your school.');
+      setError('Enter your code.');
       return;
     }
     setBusy(true);
     setError(null);
-    const { error } = await supabase.rpc('join_school_with_code', { p_code: code.trim() });
-    setBusy(false);
-    if (error) {
-      setError(error.message);
-      return;
+    try {
+      const result = await redeemCode(code);
+      if (result.kind === 'school') await refreshMemberships();
+      else await refreshFamily(); // opens the learner / parent home
+    } catch (e: any) {
+      setError(e.message);
+    } finally {
+      setBusy(false);
     }
-    await refreshMemberships();
   }
 
   if (suspended) {
@@ -58,11 +63,13 @@ export default function Pending() {
 
   return (
     <Screen>
-      <Title>Join your school</Title>
-      <Muted>Enter the invite code your school administrator gave you.</Muted>
-      <Field label="School invite code" value={code} onChangeText={setCode} autoCapitalize="characters" placeholder="e.g. 7KX-29Q" />
+      <Title>Enter your code</Title>
+      <Muted>
+        Learners: the class code from your teacher.{'\n'}Parents: the parent code from your child.{'\n'}Teachers: the invite code from your school.
+      </Muted>
+      <Field label="Code" value={code} onChangeText={setCode} autoCapitalize="characters" autoCorrect={false} placeholder="e.g. K7QM4P" />
       {error && <ErrorText>{error}</ErrorText>}
-      <Button title="Join school" onPress={joinSchool} loading={busy} />
+      <Button title="Continue" onPress={join} loading={busy} />
       <Button title="Log out" variant="secondary" onPress={signOut} />
     </Screen>
   );

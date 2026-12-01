@@ -12,7 +12,9 @@ export type TeacherClass = {
 
 export type ClassLearner = {
   id: string;
-  name: string;
+  name: string; // preferred (or first) name + surname
+  firstName: string;
+  lastName: string;
   learnerNumber: string | null;
 };
 
@@ -51,6 +53,8 @@ export async function loadClassLearners(classId: string): Promise<ClassLearner[]
     .map((l: any) => ({
       id: l.id,
       name: `${l.preferred_name ?? l.first_name} ${l.last_name}`,
+      firstName: l.first_name,
+      lastName: l.last_name,
       learnerNumber: l.learner_number,
     }));
 }

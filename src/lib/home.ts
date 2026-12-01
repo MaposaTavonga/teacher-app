@@ -18,6 +18,7 @@ export type AttendanceConcern = {
 
 export type RecentTask = {
   id: string;
+  assessmentId: string | null;
   title: string;
   className: string;
   type: string;
@@ -65,7 +66,7 @@ export async function loadHomeData(today: string): Promise<HomeData> {
       .eq('attendance_records.status', 'absent'),
     supabase
       .from('tasks')
-      .select('id, title, type, task_date, status, class_id')
+      .select('id, title, type, task_date, status, class_id, assessment_id')
       .order('task_date', { ascending: false })
       .limit(5),
   ]);
@@ -131,12 +132,21 @@ export async function loadHomeData(today: string): Promise<HomeData> {
   // Tasks
   const tasks: RecentTask[] = ((tasksRes.data ?? []) as any[]).map((t) => ({
     id: t.id,
+    assessmentId: t.assessment_id ?? null,
     title: t.title,
     className: classNames.get(t.class_id) ?? '',
     type: t.type,
     date: t.task_date,
     status: t.status,
   }));
+  // One row per assessment on Home, even when several classes wrote it.
+  const seenAssessments = new Set<string>();
+  const recentTasks = tasks.filter((t) => {
+    const key = t.assessmentId ?? t.id;
+    if (seenAssessments.has(key)) return false;
+    seenAssessments.add(key);
+    return true;
+  });
   const tasksNeedingMarks = tasks.filter((t) => t.status === 'draft' || t.status === 'open').length;
 
   // Learners with a topic gap. The topic map fills up once marks are captured,
@@ -151,7 +161,7 @@ export async function loadHomeData(today: string): Promise<HomeData> {
     totalLearners: [...learnerCounts.values()].reduce((a, b) => a + b, 0),
     absentToday: absentAll.size,
     concerns,
-    tasks,
+    tasks: recentTasks,
     tasksNeedingMarks,
     focusLearners,
   };

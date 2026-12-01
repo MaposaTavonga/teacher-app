@@ -125,7 +125,7 @@ export default function TeacherHome() {
             <Text style={styles.sectionTitle}>Quick actions</Text>
             <View style={styles.actions}>
               <Action icon="checkbox-outline" label="Register" onPress={() => go('/register')} />
-              <Action icon="add" label="New task" onPress={() => go('/tasks')} />
+              <Action icon="add" label="New task" onPress={() => router.push('/tasks/new')} />
               <Action icon="grid-outline" label="Topic map" onPress={() => go('/insights')} />
             </View>
 
@@ -159,7 +159,14 @@ export default function TeacherHome() {
             ) : (
               <View style={styles.listCard}>
                 {data.tasks.slice(0, 3).map((t, i) => (
-                  <Pressable key={t.id} onPress={() => go('/tasks')} style={[styles.listRow, i > 0 && styles.listDivider]}>
+                  <Pressable
+                    key={t.id}
+                    onPress={() =>
+                      t.assessmentId
+                        ? router.push({ pathname: '/tasks/[assessmentId]', params: { assessmentId: t.assessmentId } })
+                        : go('/tasks')
+                    }
+                    style={[styles.listRow, i > 0 && styles.listDivider]}>
                     <View style={{ flex: 1 }}>
                       <Text style={styles.rowTitle}>{t.title}</Text>
                       <Text style={styles.rowSub}>

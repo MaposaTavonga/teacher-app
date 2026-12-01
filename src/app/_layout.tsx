@@ -3,11 +3,12 @@ import * as SplashScreen from 'expo-splash-screen';
 import { useEffect } from 'react';
 
 import { AuthProvider, useAuth } from '@/lib/auth';
+import { hasFamilyRole } from '@/lib/family';
 
 SplashScreen.preventAutoHideAsync();
 
 function RootNavigator() {
-  const { loading, session, activeRole } = useAuth();
+  const { loading, session, activeRole, family } = useAuth();
 
   useEffect(() => {
     if (!loading) SplashScreen.hideAsync();
@@ -16,6 +17,7 @@ function RootNavigator() {
   if (loading) return null; // splash screen stays up
 
   const signedIn = !!session;
+  const isFamily = hasFamilyRole(family);
 
   // The app only decides which screens to SHOW.
   // The database's row-level security decides what data anyone can GET.
@@ -25,8 +27,14 @@ function RootNavigator() {
         <Stack.Screen name="(auth)" />
       </Stack.Protected>
 
-      <Stack.Protected guard={signedIn && activeRole === null}>
+      {/* No role yet: one code box (school invite, class code or parent code). */}
+      <Stack.Protected guard={signedIn && activeRole === null && !isFamily}>
         <Stack.Screen name="pending" />
+      </Stack.Protected>
+
+      {/* Learners and parents. */}
+      <Stack.Protected guard={signedIn && activeRole === null && isFamily}>
+        <Stack.Screen name="family" />
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn && activeRole === 'teacher'}>
