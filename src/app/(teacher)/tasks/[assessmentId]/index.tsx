@@ -12,6 +12,7 @@ import { prettyDate } from '@/lib/dates';
 import { buildMarkSheet } from '@/lib/excel';
 import { openMaterial, removeMaterial, shareSpreadsheet, uploadMaterial, type AssessmentFile, type MaterialKind } from '@/lib/files';
 import { showNumber } from '@/lib/numbers';
+import { loadReleaseState, setResultsReleased } from '@/lib/learner';
 import { loadClassLearners } from '@/lib/register';
 import { deleteAssessment, loadWorkspace, typeLabel, type ClassProgress, type Workspace } from '@/lib/studio';
 
@@ -22,12 +23,18 @@ export default function AssessmentWorkspace() {
   const [ws, setWs] = useState<Workspace | null>(null);
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState<string | null>(null); // which action is running
+  const [released, setReleased] = useState<Record<string, string | null>>({});
 
   const load = useCallback(async () => {
     if (!assessmentId) return;
     try {
       setError(null);
-      setWs(await loadWorkspace(assessmentId));
+      const w = await loadWorkspace(assessmentId);
+      setWs(w);
+      // Release state needs 012; without it the workspace still works.
+      loadReleaseState(w.classes.map((c) => c.taskId))
+        .then(setReleased)
+        .catch(() => setReleased({}));
     } catch (e: any) {
       setError(e.message);
     }
@@ -163,6 +170,32 @@ export default function AssessmentWorkspace() {
                   onPress={() => router.push({ pathname: '/tasks/[assessmentId]/capture/[taskId]', params: { assessmentId: ws.id, taskId: c.taskId } })}
                 />
               </View>
+              {c.captured > 0 && (
+                <Pressable
+                  accessibilityRole="switch"
+                  accessibilityState={{ checked: !!released[c.taskId] }}
+                  onPress={() =>
+                    released[c.taskId]
+                      ? Alert.alert('Hide results from learners?', `Learners in ${c.className} will stop seeing their marks for this assessment.`, [
+                          { text: 'Cancel', style: 'cancel' },
+                          { text: 'Hide', style: 'destructive', onPress: () => run(`rel-${c.taskId}`, async () => { await setResultsReleased(c.taskId, false); await load(); }) },
+                        ])
+                      : Alert.alert(
+                          'Release results to learners?',
+                          `Learners in ${c.className} (and their parents) will see their own mark and the class average.${done ? '' : ' Not all marks are captured yet.'}`,
+                          [
+                            { text: 'Cancel', style: 'cancel' },
+                            { text: 'Release', onPress: () => run(`rel-${c.taskId}`, async () => { await setResultsReleased(c.taskId, true); await load(); }) },
+                          ]
+                        )
+                  }
+                  style={[styles.release, released[c.taskId] && styles.releaseOn]}>
+                  <Ionicons name={released[c.taskId] ? 'eye-outline' : 'eye-off-outline'} size={18} color={released[c.taskId] ? colors.primaryDark : colors.textMuted} />
+                  <Text style={[styles.releaseText, released[c.taskId] && { color: colors.primaryDark }]}>
+                    {busy === `rel-${c.taskId}` ? 'Saving…' : released[c.taskId] ? 'Released to learners · tap to hide' : 'Not released to learners · tap to release'}
+                  </Text>
+                </Pressable>
+              )}
             </Card>
           );
         })}
@@ -222,6 +255,9 @@ export default function AssessmentWorkspace() {
 }
 
 const styles = StyleSheet.create({
+  release: { flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, paddingHorizontal: 12, borderRadius: 12, backgroundColor: '#F1F3F0' },
+  releaseOn: { backgroundColor: colors.primaryTint },
+  releaseText: { flex: 1, fontSize: 13.5, fontWeight: '600', color: colors.textMuted },
   safe: { flex: 1, backgroundColor: colors.background },
   content: { padding: 20, gap: 12, paddingBottom: 48 },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 },

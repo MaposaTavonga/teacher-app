@@ -18,6 +18,7 @@ export type JoinRequest = {
   phone: string | null;
   relationship: string | null;
   createdAt: string;
+  matchedBy: string | null; // 'learner_phone' | 'school_record' | null (parent code)
 };
 
 export type RosterRow = {
@@ -61,6 +62,7 @@ function mapRequests(data: any[], names: Map<string, string>): JoinRequest[] {
     phone: r.phone,
     relationship: r.relationship,
     createdAt: r.created_at,
+    matchedBy: r.matched_by ?? null,
   }));
 }
 
@@ -85,7 +87,7 @@ export async function loadClassJoining(classId: string): Promise<ClassJoining> {
       supabase.from('learner_family_status').select('learner_id, parents_joined, learner_joined, pending_requests').in('learner_id', ids),
       supabase
         .from('family_join_requests')
-        .select('id, learner_id, full_name, phone, relationship, created_at')
+        .select('*')
         .in('learner_id', ids)
         .eq('status', 'pending')
         .order('created_at'),
@@ -150,7 +152,7 @@ export async function loadLearnerFamily(learnerId: string, learnerName: string):
     supabase.from('learner_guardians').select('relationship, guardians(full_name, phone, user_id, joined_at)').eq('learner_id', learnerId),
     supabase
       .from('family_join_requests')
-      .select('id, learner_id, full_name, phone, relationship, created_at')
+      .select('*')
       .eq('learner_id', learnerId)
       .eq('status', 'pending'),
   ]);
@@ -223,8 +225,11 @@ export async function printClassPoster(className: string, code: string): Promise
 
 export type RedeemResult = { kind: 'school' | 'class' | 'parent'; status: string; name?: string };
 
-export async function redeemCode(code: string): Promise<RedeemResult> {
-  const { data, error } = await supabase.rpc('redeem_code', { p_code: code.trim() });
+export type JoinRole = 'learner' | 'parent' | 'teacher';
+
+/** Redeem any code. With `expect`, the database explains if it's the wrong kind of code for this person. */
+export async function redeemCode(code: string, expect?: JoinRole | null): Promise<RedeemResult> {
+  const { data, error } = await supabase.rpc('redeem_code', expect ? { p_code: code.trim(), p_expect: expect } : { p_code: code.trim() });
   if (error) throw error;
   return data as RedeemResult;
 }
@@ -254,4 +259,11 @@ export async function shareParentCode(firstName: string, code: string): Promise<
       `My teacher will confirm you. — ${firstName}`,
     ].join('\n'),
   });
+}
+
+/** Why this parent request exists, in words for the teacher. */
+export function requestReason(r: JoinRequest): string {
+  if (r.matchedBy === 'learner_phone') return `Their number matches the one ${r.learnerName.split(' ')[0]} added in the app.`;
+  if (r.matchedBy === 'school_record') return "Their number matches the school's records.";
+  return "They used the child's parent code.";
 }

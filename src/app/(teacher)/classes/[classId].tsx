@@ -94,6 +94,20 @@ export default function ClassDetailScreen() {
 
       <Pressable
         accessibilityRole="button"
+        onPress={() => router.push({ pathname: '/classes/materials/[classId]', params: { classId: detail.id, className: detail.name } })}
+        style={styles.familyCard}>
+        <View style={styles.familyIcon}>
+          <Ionicons name="library-outline" size={20} color={colors.primaryDark} />
+        </View>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.familyTitle}>Study material</Text>
+          <Text style={styles.sub}>Share notes, worksheets and videos with learners</Text>
+        </View>
+        <Ionicons name="chevron-forward" size={18} color={colors.textMuted} />
+      </Pressable>
+
+      <Pressable
+        accessibilityRole="button"
         onPress={() => router.push({ pathname: '/classes/manage/[classId]', params: { classId: detail.id, className: detail.name } })}
         style={styles.familyCard}>
         <View style={styles.familyIcon}>

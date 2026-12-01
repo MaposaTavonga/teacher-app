@@ -12,6 +12,7 @@ import { removeLearner } from '@/lib/classes';
 import { prettyDate } from '@/lib/dates';
 import {
   decideRequest,
+  requestReason,
   loadClassJoining,
   printClassPoster,
   resetClassCode,
@@ -160,6 +161,7 @@ export default function ClassCodeScreen() {
                   {r.learnerName}
                   {r.phone ? ` · +${r.phone}` : ''} · {prettyDate(r.createdAt.slice(0, 10))}
                 </Text>
+                <Text style={styles.hint}>{requestReason(r)}</Text>
                 <View style={styles.row}>
                   <View style={{ flex: 1 }}>
                     <Button title="Decline" variant="secondary" loading={busy === `no:${r.id}`} onPress={() => run(`no:${r.id}`, () => decideRequest(r.id, false))} />

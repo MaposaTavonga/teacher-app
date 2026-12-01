@@ -5,6 +5,7 @@ import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, T
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { ErrorText, Muted } from '@/components/ui';
+import { ChatButton } from '@/components/chat-button';
 import { colors } from '@/constants/colors';
 import { loadClassSummaries, type ClassSummary } from '@/lib/classes';
 import { todayLocal } from '@/lib/dates';
@@ -51,6 +52,7 @@ export default function ClassesScreen() {
             <Ionicons name="add" size={20} color="#FFFFFF" />
             <Text style={styles.newText}>New class</Text>
           </Pressable>
+          <ChatButton />
         </View>
         {error && <ErrorText>{error}</ErrorText>}
         {!classes && !error && <ActivityIndicator color={colors.primary} />}

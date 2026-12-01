@@ -4,6 +4,7 @@ import { useCallback, useState, type ComponentProps } from 'react';
 import { ActivityIndicator, Pressable, RefreshControl, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
+import { ChatButton } from '@/components/chat-button';
 import { ErrorText, Muted } from '@/components/ui';
 import { colors } from '@/constants/colors';
 import { todayLocal } from '@/lib/dates';
@@ -81,6 +82,7 @@ export default function StudioHomeScreen() {
           <Pressable accessibilityRole="button" accessibilityLabel="All assessments" onPress={() => router.push('/tasks/assessments')} style={styles.search}>
             <Ionicons name="search" size={20} color={colors.text} />
           </Pressable>
+          <ChatButton />
         </View>
 
         {error && <ErrorText>{error}</ErrorText>}

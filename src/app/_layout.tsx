@@ -18,6 +18,10 @@ function RootNavigator() {
 
   const signedIn = !!session;
   const isFamily = hasFamilyRole(family);
+  // A learner who chose "Skip for now" before joining a class still gets the learner screens.
+  const meta = session?.user.user_metadata ?? {};
+  const learnerNoClass = signedIn && !isFamily && meta.role === 'learner' && meta.skip_join === true;
+  const isLearner = (isFamily && !!family?.learner) || learnerNoClass;
 
   // The app only decides which screens to SHOW.
   // The database's row-level security decides what data anyone can GET.
@@ -28,13 +32,23 @@ function RootNavigator() {
       </Stack.Protected>
 
       {/* No role yet: one code box (school invite, class code or parent code). */}
-      <Stack.Protected guard={signedIn && activeRole === null && !isFamily}>
+      <Stack.Protected guard={signedIn && activeRole === null && !isFamily && !learnerNoClass}>
         <Stack.Screen name="pending" />
       </Stack.Protected>
 
-      {/* Learners and parents. */}
-      <Stack.Protected guard={signedIn && activeRole === null && isFamily}>
-        <Stack.Screen name="family" />
+      {/* Learners. */}
+      <Stack.Protected guard={signedIn && activeRole === null && isLearner}>
+        <Stack.Screen name="(learner)" />
+      </Stack.Protected>
+
+      {/* Parents. */}
+      <Stack.Protected guard={signedIn && activeRole === null && isFamily && !isLearner}>
+        <Stack.Screen name="(parent)" />
+      </Stack.Protected>
+
+      {/* Chat, for everyone with a role. */}
+      <Stack.Protected guard={signedIn && (activeRole !== null || isFamily || learnerNoClass)}>
+        <Stack.Screen name="chat" />
       </Stack.Protected>
 
       <Stack.Protected guard={signedIn && activeRole === 'teacher'}>

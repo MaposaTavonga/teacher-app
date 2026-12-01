@@ -1,10 +1,17 @@
-import { Link } from 'expo-router';
+import { Link, router, useLocalSearchParams } from 'expo-router';
 import { useState } from 'react';
+import { Text } from 'react-native';
+
+import { colors } from '@/constants/colors';
 
 import { Button, ErrorText, Field, Muted, Screen, Title } from '@/components/ui';
+import { roleInfo } from '@/components/role-picker';
+import type { JoinRole } from '@/lib/family';
 import { supabase } from '@/lib/supabase';
 
 export default function SignUp() {
+  const params = useLocalSearchParams<{ role?: JoinRole }>();
+  const role = roleInfo(params.role);
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -28,7 +35,7 @@ export default function SignUp() {
     const { data, error } = await supabase.auth.signUp({
       email: email.trim(),
       password,
-      options: { data: { full_name: fullName.trim(), phone: phone.trim() || null } },
+      options: { data: { full_name: fullName.trim(), phone: phone.trim() || null, role: role?.role ?? null } },
     });
     setBusy(false);
     if (error) {
@@ -44,11 +51,21 @@ export default function SignUp() {
   return (
     <Screen>
       <Title>Create your account</Title>
-      <Muted>Next you'll join your school with its invite code.</Muted>
-      <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" placeholder="e.g. Nomsa Khumalo" />
-      <Field label="Email address" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder="you@school.co.za" />
+      {role ? (
+        <Muted>
+          {role.title}.{' '}
+          <Text style={{ color: colors.primary, fontWeight: '700' }} onPress={() => router.replace('/')}>
+            Change
+          </Text>
+          {'\n'}Next, you'll enter {role.code}.
+        </Muted>
+      ) : (
+        <Muted>Next, you'll enter the code from your school, teacher or child.</Muted>
+      )}
+      <Field label="Full name" value={fullName} onChangeText={setFullName} autoComplete="name" placeholder={role?.role === 'learner' ? 'Your first name and surname' : 'e.g. Nomsa Khumalo'} />
+      <Field label="Email address" value={email} onChangeText={setEmail} autoCapitalize="none" keyboardType="email-address" autoComplete="email" placeholder={role?.role === 'teacher' ? 'you@school.co.za' : 'you@example.com'} />
       <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" placeholder="At least 8 characters" />
-      <Field label="Phone number (optional)" value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="e.g. 082 000 0000" />
+      <Field label={role?.role === 'parent' ? 'Cellphone number (helps the school confirm you)' : 'Phone number (optional)'} value={phone} onChangeText={setPhone} keyboardType="phone-pad" autoComplete="tel" placeholder="e.g. 082 000 0000" />
       {error && <ErrorText>{error}</ErrorText>}
       {notice && <Muted>{notice}</Muted>}
       <Button title="Create account" onPress={signUp} loading={busy} />

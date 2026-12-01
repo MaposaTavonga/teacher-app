@@ -7,6 +7,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Button, ErrorText } from '@/components/ui';
 import { colors } from '@/constants/colors';
 import { useAuth } from '@/lib/auth';
+import { ChatButton } from '@/components/chat-button';
 import { greeting, prettyDate, todayLocal } from '@/lib/dates';
 import { loadHomeData, type HomeData } from '@/lib/home';
 
@@ -56,6 +57,7 @@ export default function TeacherHome() {
               {firstName ? `, ${firstName}` : ''}
             </Text>
           </View>
+          <ChatButton />
         </View>
 
         {error && <ErrorText>{error}</ErrorText>}

@@ -6,6 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { BarRow, Card, Chip, Pill, SectionTitle, Stat } from '@/components/studio-ui';
 import { Button, ErrorText, Muted } from '@/components/ui';
+import { ChatButton } from '@/components/chat-button';
 import { colors } from '@/constants/colors';
 import { prettyDate, todayLocal } from '@/lib/dates';
 import { loadInsights, type InsightsData } from '@/lib/insights';
@@ -56,8 +57,13 @@ export default function InsightsHome() {
             }}
           />
         }>
-        <Text style={styles.kicker}>Insights</Text>
-        <Text style={styles.title}>Topic map</Text>
+        <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+          <View style={{ flex: 1 }}>
+            <Text style={styles.kicker}>Insights</Text>
+            <Text style={styles.title}>Topic map</Text>
+          </View>
+          <ChatButton />
+        </View>
         <Muted>Every topic across all your assessments, and whether gaps come from missed lessons or from the topic itself.</Muted>
 
         {data && data.classes.length > 1 && (

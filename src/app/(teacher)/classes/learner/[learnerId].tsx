@@ -8,7 +8,7 @@ import { Button, ErrorText, Muted } from '@/components/ui';
 import { colors } from '@/constants/colors';
 import { loadLearnerProfile, type LearnerProfile } from '@/lib/classes';
 import { prettyDate } from '@/lib/dates';
-import { decideRequest, loadLearnerFamily, type LearnerFamily } from '@/lib/family';
+import { decideRequest, loadLearnerFamily, requestReason, type LearnerFamily } from '@/lib/family';
 
 export default function LearnerScreen() {
   const { learnerId } = useLocalSearchParams<{ learnerId: string }>();
@@ -162,10 +162,10 @@ export default function LearnerScreen() {
             )}
             {family?.requests.map((r) => (
               <View key={r.id} style={styles.requestCard}>
-                <Text style={styles.requestTitle}>{r.fullName} wants to join</Text>
+                <Text style={styles.requestTitle}>{r.fullName} wants to follow this learner</Text>
                 <Text style={styles.rowSub}>
                   {r.relationship ? `Says they are the ${r.relationship}` : 'Relationship not given'}
-                  {r.phone ? ` · +${r.phone}` : ''}. Their phone didn't match the school's records.
+                  {r.phone ? ` · +${r.phone}` : ''}. {requestReason(r)}
                 </Text>
                 <View style={styles.stats}>
                   <View style={{ flex: 1 }}>

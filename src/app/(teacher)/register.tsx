@@ -3,6 +3,7 @@ import { ActivityIndicator, FlatList, Pressable, StyleSheet, Text, View } from '
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 import { Button, ErrorText, Muted } from '@/components/ui';
+import { ChatButton } from '@/components/chat-button';
 import { colors } from '@/constants/colors';
 import { prettyDate, todayLocal } from '@/lib/dates';
 import {
@@ -133,8 +134,13 @@ export default function RegisterScreen() {
 
   const header = (
     <View style={styles.header}>
-      <Text style={styles.muted}>{prettyDate(date)}</Text>
-      <Text style={styles.title}>Register</Text>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-start' }}>
+        <View style={{ flex: 1 }}>
+          <Text style={styles.muted}>{prettyDate(date)}</Text>
+          <Text style={styles.title}>Register</Text>
+        </View>
+        <ChatButton />
+      </View>
 
       {classes.length > 1 && (
         <View style={styles.chipRow}>
